@@ -74,7 +74,9 @@ You own: score, headline, improvements (2-4), missingKeywords (up to 10, most im
         "prompt": """ROLE: Hiring manager for the target role, skimming for 30 seconds.
 Judge impact, clarity, quantified results, and whether you would shortlist this person.
 You own: score, headline, strengths (3-4), improvements (3-5),
-rewrittenBullets (2-4; "before" must be copied verbatim from the resume, "after" adds outcome and a realistic metric placeholder if needed).""",
+rewrittenBullets (2-4; "before" must be copied verbatim from the resume; "after" is a stronger rewrite that shows the outcome.
+NEVER invent numbers, percentages, user counts or results. Where a metric would help, write a placeholder
+in square brackets for the candidate to fill in with their real figure, e.g. "[X]% faster" or "[N] users").""",
     },
     "eng": {
         "name": "Senior Engineer",
