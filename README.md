@@ -4,7 +4,7 @@
 
 Built for the AWS Builder Center hackathon **"Let the Agent Review You"**: ResumeLens reviews your resume, and then the Agent Toolkit **Well-Architected Review** skill reviewed ResumeLens.
 
-> Live demo: `<SiteUrl from cdk deploy>`
+> Live demo: https://d283cd9w96z0s.cloudfront.net
 > Write-up: [docs/WRITEUP.md](docs/WRITEUP.md)
 
 ## What it does
