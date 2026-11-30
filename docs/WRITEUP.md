@@ -8,6 +8,7 @@ Stack: CloudFront + S3 (OAC), an API Gateway HTTP API, one Python Lambda that fa
 
 - Live: https://d283cd9w96z0s.cloudfront.net
 - Code: https://github.com/Anand-240/resumelens
+- Video: https://youtu.be/hmQIRjFvt5U
 
 ## What the Well-Architected Review skill surfaced
 
