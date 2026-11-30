@@ -7,3 +7,4 @@ outputs.json
 __pycache__/
 evidence/e2e/
 .env
+video/
