@@ -38,6 +38,10 @@ ROLE="${ROLE_ARN##*/}"
   echo "TTL: $(aws dynamodb describe-time-to-live --table-name "$TABLE" --region "$REGION" --query 'TimeToLiveDescription.TimeToLiveStatus' --output text)"
   echo "PITR: $(aws dynamodb describe-continuous-backups --table-name "$TABLE" --region "$REGION" --query 'ContinuousBackupsDescription.PointInTimeRecoveryDescription.PointInTimeRecoveryStatus' --output text)"
   echo "Items: $(aws dynamodb scan --table-name "$TABLE" --region "$REGION" --select COUNT --query Count --output text)"
+  echo "Items holding full resume text: $(aws dynamodb scan --table-name "$TABLE" --region "$REGION" --select COUNT --filter-expression 'attribute_exists(resumeText)' --query Count --output text)"
+  echo "Items with an expiry (expiresAt): $(aws dynamodb scan --table-name "$TABLE" --region "$REGION" --select COUNT --filter-expression 'attribute_exists(expiresAt)' --query Count --output text)"
+  echo "SSE: $(aws dynamodb describe-table --table-name "$TABLE" --region "$REGION" --query 'Table.SSEDescription.SSEType' --output text)"
+  echo "Deletion protection: $(aws dynamodb describe-table --table-name "$TABLE" --region "$REGION" --query 'Table.DeletionProtectionEnabled' --output text)"
   echo
   echo "## API Gateway stage throttling"
   aws apigatewayv2 get-stages --api-id "$API_ID" --region "$REGION" \

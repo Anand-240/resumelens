@@ -143,7 +143,7 @@ def _ask(persona_key, resume_text, target_role, job_description):
         modelId=MODEL_ID,
         system=[{"text": BASE_PROMPT + "\n\n" + persona["prompt"]}],
         messages=[{"role": "user", "content": [{"text": user}]}],
-        inferenceConfig={"maxTokens": 1500, "temperature": 0.3},
+        inferenceConfig={"maxTokens": 1500, "temperature": 0},
     )
     text = result["output"]["message"]["content"][0]["text"]
     usage = result.get("usage", {})

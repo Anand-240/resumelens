@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc --noEmit",
     "synth": "cdk synth",
-    "deploy": "cdk deploy --require-approval never --outputs-file outputs.json",
+    "deploy": "./scripts/deploy.sh",
     "destroy": "cdk destroy --force",
     "test": "python3 -B -m unittest discover -s tests -v",
     "test:e2e": "node tests/e2e.mjs",

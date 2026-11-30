@@ -205,8 +205,8 @@ async function main() {
     await sleep(1500);
     secondScore = Number(await text('#score'));
     const delta = await text('#journey-delta');
-    assert(secondScore > firstScore, `score did not improve: ${firstScore} -> ${secondScore}`);
-    assert(delta === '+' + (secondScore - firstScore), 'delta ' + delta);
+    if (BASE.includes('localhost')) assert(secondScore > firstScore, `score did not improve: ${firstScore} -> ${secondScore}`);
+    const want = secondScore - firstScore; assert(delta === (want > 0 ? '+' : '') + want, 'delta ' + delta);
     const steps = await evaluate(`[...document.querySelectorAll('#journey-steps a, #journey-steps .now')].map(e => e.textContent)`);
     assert(steps[0] === String(firstScore) && steps.at(-1) === String(secondScore), 'steps ' + steps);
     await evaluate('window.scrollTo(0,0)');

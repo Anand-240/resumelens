@@ -1,7 +1,7 @@
 # Hackathon plan (deadline: 30 Nov 11:59 PM PST = 1 Dec 1:29 PM IST)
 
 ## Step 0: Setup (about 1 hour)
-1. Disk: free at least 8-10 GB (abhi sirf ~1.3 GB free hai). `npm install` alone needs ~400 MB.
+1. Disk: free at least 8-10 GB. `npm install` alone needs ~400 MB.
 2. AWS account + budget alarm: Billing > Budgets > create a $5 monthly cost budget with an email alert.
 3. Create an IAM user or SSO user with admin for this account (do not use root keys).
 4. `brew install awscli` then `aws configure` (region `us-east-1`). Check with `aws sts get-caller-identity`.
