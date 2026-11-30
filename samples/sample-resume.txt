@@ -1,0 +1,36 @@
+Riya Sharma
+riya.sharma@example.com | github.com/example-riya | Pune, India
+
+EDUCATION
+B.Tech in Computer Science, Example Institute of Technology, 2023 - 2027
+CGPA: 8.4/10
+
+SKILLS
+JavaScript, React, Node.js, Express, MongoDB, HTML, CSS, Git, C++, basic Python
+
+PROJECTS
+Campus Canteen App
+- Made a website for ordering food in the college canteen.
+- Used React and Node.js.
+- Worked on the backend and database.
+
+Weather Dashboard
+- Built a weather app using an API.
+- Shows temperature and forecast for cities.
+
+Chat App
+- Real time chat application using socket.io.
+- Users can create rooms and send messages.
+
+EXPERIENCE
+Web Development Intern, Example Startup (May 2025 - July 2025)
+- Helped the team with frontend tasks.
+- Fixed bugs in the website.
+- Attended daily standups.
+
+ACHIEVEMENTS
+- Participated in 3 hackathons.
+- Solved 200+ problems on coding platforms.
+
+EXTRA CURRICULAR
+- Member of the college coding club.

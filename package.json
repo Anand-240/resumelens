@@ -1,0 +1,28 @@
+{
+  "name": "resumelens",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ResumeLens - AI resume reviewer on AWS serverless (S3 + CloudFront + API Gateway + Lambda + DynamoDB + Bedrock)",
+  "bin": {
+    "resumelens": "bin/app.js"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "synth": "cdk synth",
+    "deploy": "cdk deploy --require-approval never --outputs-file outputs.json",
+    "destroy": "cdk destroy --force",
+    "test": "python3 -B -m unittest discover -s tests -v",
+    "test:e2e": "node tests/e2e.mjs",
+    "dev": "python3 -B scripts/local_server.py 5173"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "aws-cdk": "2.1004.0",
+    "ts-node": "10.9.2",
+    "typescript": "5.7.2"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.185.0",
+    "constructs": "10.4.2"
+  }
+}

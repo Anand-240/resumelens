@@ -1,0 +1,9 @@
+node_modules/
+cdk.out/
+outputs.json
+*.js
+!web/*.js
+.DS_Store
+__pycache__/
+evidence/e2e/
+.env
