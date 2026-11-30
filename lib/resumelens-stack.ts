@@ -65,6 +65,14 @@ export class ResumeLensStack extends cdk.Stack {
       },
     });
 
+    // REL05-BP02 / COST09-BP02: every POST fans out to three paid Bedrock calls, so cap the
+    // request rate at the edge. Excess requests get HTTP 429 before Lambda or Bedrock run.
+    const defaultStage = api.defaultStage!.node.defaultChild as apigw.CfnStage;
+    defaultStage.defaultRouteSettings = {
+      throttlingRateLimit: 2, // steady requests per second
+      throttlingBurstLimit: 5, // short burst allowance
+    };
+
     const integration = new HttpLambdaIntegration('ReviewIntegration', reviewFn);
     api.addRoutes({ path: '/reviews', methods: [apigw.HttpMethod.POST], integration });
     api.addRoutes({ path: '/reviews/{id}', methods: [apigw.HttpMethod.GET], integration });

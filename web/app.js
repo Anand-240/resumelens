@@ -103,6 +103,7 @@
         return r.text().then(function (t) {
           var data = null;
           try { data = JSON.parse(t); } catch (e) { /* non-JSON error page */ }
+          if (r.status === 429) throw new Error('The panel is busy right now. Please wait a few seconds and try again.');
           if (!r.ok) throw new Error((data && data.error) || ('Something went wrong (HTTP ' + r.status + '). Please try again.'));
           return data;
         });
