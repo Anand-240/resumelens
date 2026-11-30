@@ -1,58 +1,55 @@
-# ResumeLens: I built an AI that reviews resumes, then let an agent review it
-
-<!-- Submission write-up. The hackathon asks for 4 things: what you built, the recommendation, why you chose it, what you changed. Keep it under ~500 words. Replace every <...>. -->
+# ResumeLens: my resume reviewer was keeping every resume forever. An agent's review caught it.
 
 ## What I built
 
-ResumeLens runs the same loop on your resume that this hackathon runs on code: review, act on a recommendation, prove it improved.
+ResumeLens is an AI resume reviewer on AWS. You drop a PDF and name the role you want. Three reviewers on Amazon Bedrock (an ATS screener, a hiring manager and a senior engineer) score it in parallel. They list fixes, missing keywords and the interview questions your resume will get you asked. You tick the rewrites you like, ResumeLens swaps them in and scores the resume again, and you see the score journey.
 
-Three AI reviewers (an ATS screener, a hiring manager and a senior engineer) review your resume in parallel on Amazon Bedrock and produce one panel score. You tick the rewrites you like, ResumeLens swaps them into your resume and re-scores it, and you get a score journey (e.g. 46 > 53 > 71). The senior engineer also lists the interview questions your resume will get you asked. It runs on S3 + CloudFront, an API Gateway HTTP API, Lambda (Python, fanning out three Bedrock calls), DynamoDB and Bedrock, all in one CDK stack.
+Stack: CloudFront + S3 (OAC), an API Gateway HTTP API, one Python Lambda that fans out three Bedrock Converse calls (Amazon Nova Lite), and DynamoDB. It is one CDK stack.
 
-The meta point: I built a tool that gives people feedback and makes them act on it, then I let an agent do the same to my tool.
-
-I built it because <one personal line, e.g. most students in my batch send the same resume to every role and never get feedback on why they were rejected>.
+- Live: https://d283cd9w96z0s.cloudfront.net
+- Code: https://github.com/Anand-240/resumelens
 
 ## What the Well-Architected Review skill surfaced
 
-I ran the Agent Toolkit `aws-well-architected-review` skill in Claude Code against the repo with the prompt "Use the Well-Architected Review skill of Agent Toolkit to review this project."
+I ran the Agent Toolkit `aws-well-architected-review` skill (aws-core plugin) in Claude Code with "Use the Well-Architected Review skill of Agent Toolkit to review this project." It read the live framework and evaluated all 307 best practices across 6 pillars, plus the Generative AI Lens (51 of 51). Result: 0 Critical, 3 High, 8 Medium, 8 Low. The three High findings were:
 
-It came back with <N> findings across <pillars>. The top ones:
-
-| Priority | Pillar | Finding (BP id) |
+| ID | Finding | Best practice |
 |---|---|---|
-| <...> | <...> | <...> |
-| <...> | <...> | <...> |
-| <...> | <...> | <...> |
+| WA-H1 | Resume personal data stored in full and kept forever | SEC07-BP04 |
+| WA-H2 | Public API with no throttling, where every request triggers three paid model calls | REL05-BP02, COST09-BP02 |
+| WA-H3 | PDF parser loaded from a CDN without an integrity check | SEC06-BP04 |
 
-Full output: `docs/wa-review/before.md`.
+Full report: `docs/wa-review/before.md`.
 
-## Why I chose this one
+## Why I chose WA-H1
 
-<The recommendation you acted on, in one sentence.>
+A resume is a name, an email, a phone number and a work history. Students trust this tool with it. The app only needs the text for the few seconds of the Bedrock call, but it saved every resume in DynamoDB with no expiry. That is the kind of debt nobody notices until it leaks. It also has a clear, live before and after.
 
-<2-4 sentences: why this one over the others. Tie it to real users and real risk, not the framework. For example: "The whole product is people uploading their resumes, which means names, phone numbers, emails and work history. The review pointed out I was keeping every resume forever with no expiry. For a student side project that is the worst kind of debt: invisible until it is a breach.">
-
-What I deliberately did not do yet: <one or two other findings and why they matter less right now>. This shows judgment, not just compliance.
+I also fixed WA-H2, because an open API in front of a paid model is a direct cost risk. WA-H3 is next.
 
 ## What I changed
 
-<Bullet list of the concrete changes, each linking to code.>
+1. `8d183fc` (SEC07-BP04): the Lambda no longer writes the resume or job description. Every saved review gets `expiresAt` = 30 days, the CDK stack enables DynamoDB TTL, and expired reviews return 404 before TTL deletes them. A one-time script removed the text from the 17 reviews saved earlier.
+2. `72c4664` (REL05-BP02): API Gateway stage throttling (2 requests per second, burst 5). I measured it: a burst of 20 still got 10 accepted and 0 throttled. Stage throttling is best effort.
+3. `a4f068e` (REL05-BP02, COST09-BP02): so I added a hard spend guard in the app. Atomic DynamoDB counters allow 3 reviews per 10 seconds and 500 per day, checked before any model call. Excess requests get HTTP 429.
 
-- <change 1> (`lib/resumelens-stack.ts`)
-- <change 2> (`lambda/review/handler.py`)
+There are 9 new unit tests (27 in total), and 16 browser checks pass against the live site.
 
-Commit: <link to the single commit that contains the fix>
-
-## Before and after
+## Before and after (live AWS, same commands)
 
 | Check | Before | After |
 |---|---|---|
-| <e.g. Burst of 20 requests> | <20 x 201, 20 Bedrock calls> | <5 x 201, 15 x 429> |
-| <e.g. Raw resume text stored> | <yes, forever> | <no; review auto-expires in 30 days> |
-| Re-review of the same finding | flagged | <resolved> |
+| Stored items holding the full resume text | 7 of 7 | 0 of 55 |
+| Items with an expiry | 0 of 7 | 55 of 55 |
+| DynamoDB TTL | DISABLED | ENABLED |
+| 20 concurrent requests from one client: paid reviews | 10 (30 model calls) | 3 (9 model calls) |
+| Same burst: turned away with 429 | 0 | 13 (4 more hit the Lambda concurrency limit, with no model call) |
+| Daily review cap | none | 500 |
 
-Evidence: `evidence/before.md` vs `evidence/after.md`, generated by `scripts/evidence.sh` from the live account.
+Evidence: `evidence/proof-before.md`, `evidence/proof-after.md`, `evidence/before.md` and `evidence/after.md`.
+
+I then re-ran the skill. SEC07-BP04, REL05-BP02 and COST09-BP02 are all Resolved, and High findings went from 3 to 1 (`docs/wa-review/after.md`).
 
 ## What I learned
 
-<2-3 sentences. Honest beats polished: what surprised you about the review.>
+The review found a privacy problem I did not see, because I was thinking about features, not about data. And measuring the fix mattered: the throttle the review suggested looked done in the console, but it blocked almost nothing until I enforced a limit myself.

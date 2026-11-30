@@ -7,6 +7,8 @@ Built for the AWS Builder Center hackathon **"Let the Agent Review You"**: Resum
 > Live demo: https://d283cd9w96z0s.cloudfront.net
 > Write-up: [docs/WRITEUP.md](docs/WRITEUP.md)
 
+![ResumeLens result page on the live site](docs/screenshots/05-journey-desktop.png)
+
 ## What it does
 
 ResumeLens runs the same loop on your resume that this hackathon runs on code: **review, act on one recommendation, prove it improved.**
@@ -65,16 +67,25 @@ Tear down with `npm run destroy`.
 | Agent | Claude Code |
 | Prompt | `Use the Well-Architected Review skill of Agent Toolkit to review this project.` |
 | Raw output | [`docs/wa-review/before.md`](docs/wa-review/) |
-| Recommendation acted on | _fill in_ |
-| Change | _link to the commit_ |
-| Re-review after the fix | [`docs/wa-review/after.md`](docs/wa-review/) |
+| Result | 307 of 307 best practices + Generative AI Lens. 0 Critical, 3 High, 8 Medium, 8 Low |
+| Recommendation acted on | **WA-H1, SEC07-BP04**: resume personal data stored in full and kept forever. Also WA-H2, REL05-BP02 / COST09-BP02: no throttling in front of paid model calls |
+| Change | [`8d183fc`](https://github.com/Anand-240/resumelens/commit/8d183fc) stop storing resume text + 30-day TTL. [`72c4664`](https://github.com/Anand-240/resumelens/commit/72c4664) stage throttling. [`a4f068e`](https://github.com/Anand-240/resumelens/commit/a4f068e) hard spend guard |
+| Re-review after the fix | [`docs/wa-review/after.md`](docs/wa-review/after.md): all three BPs Resolved, High findings 3 to 1 |
+
+| Live check (same commands) | Before | After |
+|---|---|---|
+| Stored items holding the full resume text | 7 of 7 | 0 of 55 |
+| DynamoDB TTL | DISABLED | ENABLED |
+| Paid reviews from a burst of 20 requests | 10 (30 model calls) | 3 (9 model calls) |
+
+Full story: [docs/WRITEUP.md](docs/WRITEUP.md).
 
 Live configuration snapshots taken before and after the change by [`scripts/evidence.sh`](scripts/evidence.sh) are in [`evidence/`](evidence/).
 
 ## Tests
 
 ```bash
-npm test                       # 18 unit tests: panel merge, partial failure, history, validation, prompt-injection wrapping
+npm test                       # 27 unit tests: panel merge, partial failure, history, validation, retention, spend guard, prompt-injection wrapping
 npm run dev                    # local preview at http://localhost:5173 (mocked Bedrock + DynamoDB)
 npm run test:e2e               # 16 real-browser checks: PDF upload, review, apply + re-score, share link, mobile, dark mode
 npm run test:e2e -- <SiteUrl>  # same checks against the deployed CloudFront site
