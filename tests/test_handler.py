@@ -25,6 +25,16 @@ class FakeTable:
         item = self.items.get(Key["id"])
         return {"Item": item} if item else {}
 
+    def update_item(self, Key, UpdateExpression, ConditionExpression, ExpressionAttributeValues):
+        item = self.items.setdefault(Key["id"], {"id": Key["id"]})
+        if "hits" in item and item["hits"] >= ExpressionAttributeValues[":limit"]:
+            err = Exception("ConditionalCheckFailedException")
+            err.response = {"Error": {"Code": "ConditionalCheckFailedException"}}
+            raise err
+        item["hits"] = item.get("hits", 0) + ExpressionAttributeValues[":one"]
+        item.setdefault("expiresAt", ExpressionAttributeValues[":exp"])
+        return {}
+
 
 class FakeBedrock:
     """Returns a scripted reply per persona. A reply can be a dict, a raw string, or an Exception."""
@@ -81,6 +91,8 @@ GOOD = {
 class HandlerTests(unittest.TestCase):
     def setUp(self):
         table.items.clear()
+        handler.RATE_LIMIT_PER_WINDOW = 1000
+        handler.DAILY_REVIEW_LIMIT = 100000
         bedrock.calls.clear()
         bedrock.replies = json.loads(json.dumps(GOOD))
 
@@ -144,6 +156,32 @@ class HandlerTests(unittest.TestCase):
         table.items["abcdefabcdef"] = {"id": "abcdefabcdef", "review": json.dumps({"score": 1}), "history": "[]"}
         self.assertEqual(get("abcdefabcdef")[0], 200)
 
+    # ---------- spend guard (REL05-BP02 / COST09-BP02) ----------
+    def test_rate_limit_blocks_before_any_model_call(self):
+        handler.RATE_LIMIT_PER_WINDOW = 3
+        codes = [post({"resumeText": RESUME})[0] for _ in range(5)]
+        self.assertEqual(codes, [201, 201, 201, 429, 429])
+        self.assertEqual(len(bedrock.calls), 3 * 3)  # 3 reviews x 3 reviewers, nothing for the blocked ones
+        status, body = post({"resumeText": RESUME})
+        self.assertIn("busy", body["error"])
+
+    def test_daily_cap(self):
+        handler.DAILY_REVIEW_LIMIT = 2
+        codes = [post({"resumeText": RESUME})[0] for _ in range(3)]
+        self.assertEqual(codes, [201, 201, 429])
+        self.assertIn("today", post({"resumeText": RESUME})[1]["error"])
+
+    def test_invalid_input_does_not_consume_quota(self):
+        handler.RATE_LIMIT_PER_WINDOW = 1
+        self.assertEqual(post({"resumeText": "short"})[0], 400)
+        self.assertEqual(post({"resumeText": RESUME})[0], 201)
+
+    def test_counters_expire(self):
+        post({"resumeText": RESUME})
+        counters = [v for k, v in table.items.items() if "#" in k]
+        self.assertEqual(len(counters), 2)
+        self.assertTrue(all("expiresAt" in c for c in counters))
+
     # ---------- re-score loop ----------
     def test_history_chain(self):
         _, a = post({"resumeText": RESUME, "targetRole": "SDE"})
@@ -184,7 +222,7 @@ class HandlerTests(unittest.TestCase):
             bedrock.replies[k] = RuntimeError("boom")
         status, data = post({"resumeText": RESUME})
         self.assertEqual(status, 502)
-        self.assertEqual(table.items, {})
+        self.assertEqual([k for k in table.items if "#" not in k], [])  # no review saved, only counters
 
     def test_model_returns_prose_and_fences(self):
         bedrock.replies["ats"] = "Sure! Here is my review:\n```json\n" + json.dumps(GOOD["ats"]) + "\n```\nHope it helps."

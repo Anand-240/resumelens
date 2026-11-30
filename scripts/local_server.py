@@ -32,6 +32,16 @@ class _Table:
         item = _items.get(Key["id"])
         return {"Item": item} if item else {}
 
+    def update_item(self, Key, UpdateExpression, ConditionExpression, ExpressionAttributeValues):
+        item = _items.setdefault(Key["id"], {"id": Key["id"]})
+        if "hits" in item and item["hits"] >= ExpressionAttributeValues[":limit"]:
+            err = Exception("ConditionalCheckFailedException")
+            err.response = {"Error": {"Code": "ConditionalCheckFailedException"}}
+            raise err
+        item["hits"] = item.get("hits", 0) + ExpressionAttributeValues[":one"]
+        item.setdefault("expiresAt", ExpressionAttributeValues[":exp"])
+        return {}
+
 
 def _bullets(resume):
     out = []
