@@ -1,4 +1,4 @@
-# Video: corrections for the current cut (ResumeLens_LetTheAgentReviewYou.mp4, 2:44)
+# Video corrections (all applied in the final cut, 2:48)
 
 Every number below is checked against `docs/wa-review/before.md`, `docs/wa-review/after.md`,
 `evidence/proof-before.md`, `evidence/proof-after.md` and `git show --stat 8d183fc`.

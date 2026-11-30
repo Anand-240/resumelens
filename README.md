@@ -64,7 +64,7 @@ Tear down with `npm run destroy`.
 | | |
 |---|---|
 | Tool | Agent Toolkit for AWS, `aws-core` plugin, `aws-well-architected-review` skill |
-| Agent | Claude Code |
+| Agent | Claude (the agent), with the aws-core plugin installed |
 | Prompt | `Use the Well-Architected Review skill of Agent Toolkit to review this project.` |
 | Raw output | [`docs/wa-review/before.md`](docs/wa-review/) |
 | Result | 307 of 307 best practices + Generative AI Lens. 0 Critical, 3 High, 8 Medium, 8 Low |

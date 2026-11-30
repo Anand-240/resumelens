@@ -11,7 +11,7 @@ Stack: CloudFront + S3 (OAC), an API Gateway HTTP API, one Python Lambda that fa
 
 ## What the Well-Architected Review skill surfaced
 
-I ran the Agent Toolkit `aws-well-architected-review` skill (aws-core plugin) in Claude Code with "Use the Well-Architected Review skill of Agent Toolkit to review this project." It read the live framework and evaluated all 307 best practices across 6 pillars, plus the Generative AI Lens (51 of 51). Result: 0 Critical, 3 High, 8 Medium, 8 Low. The three High findings were:
+I ran the Agent Toolkit `aws-well-architected-review` skill (aws-core plugin), with Claude as the agent, on the repo and the live stack. It read the live framework and evaluated all 307 best practices across 6 pillars, plus the Generative AI Lens (51 of 51). Result: 0 Critical, 3 High, 8 Medium, 8 Low. The three High findings were:
 
 | ID | Finding | Best practice |
 |---|---|---|
@@ -30,7 +30,7 @@ I also fixed WA-H2, because an open API in front of a paid model is a direct cos
 ## What I changed
 
 1. `8d183fc` (SEC07-BP04): the Lambda no longer writes the resume or job description. Every saved review gets `expiresAt` = 30 days, the CDK stack enables DynamoDB TTL, and expired reviews return 404 before TTL deletes them. A one-time script removed the text from the 17 reviews saved earlier.
-2. `72c4664` (REL05-BP02): API Gateway stage throttling (2 requests per second, burst 5). I measured it: a burst of 20 still got 10 accepted and 0 throttled. Stage throttling is best effort.
+2. `72c4664` (REL05-BP02): API Gateway stage throttling (2 requests per second, burst 5). I measured it: a burst of 20 still got 10 accepted and only 1 throttled. Stage throttling is best effort.
 3. `a4f068e` (REL05-BP02, COST09-BP02): so I added a hard spend guard in the app. Atomic DynamoDB counters allow 3 reviews per 10 seconds and 500 per day, checked before any model call. Excess requests get HTTP 429.
 
 There are 9 new unit tests (27 in total), and 16 browser checks pass against the live site.
@@ -50,6 +50,8 @@ Evidence: `evidence/proof-before.md`, `evidence/proof-after.md`, `evidence/befor
 
 I then re-ran the skill. SEC07-BP04, REL05-BP02 and COST09-BP02 are all Resolved, and High findings went from 3 to 1 (`docs/wa-review/after.md`).
 
+What is still open, from the same re-review: saved reviews can quote up to four resume lines word for word (inside the bullet rewrites, deleted with the review after 30 days), and Lambda logs have no retention period yet. WA-H3 (pdf.js integrity check) is also still open.
+
 ## What I learned
 
-The review found a privacy problem I did not see, because I was thinking about features, not about data. And measuring the fix mattered: the throttle the review suggested looked done in the console, but it blocked almost nothing until I enforced a limit myself.
+The review found a privacy problem I did not see, because I was thinking about features, not about data. And measuring the fix mattered: the throttle looked done in the console, but it blocked 1 request in 20 until I enforced a limit myself.
