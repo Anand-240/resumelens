@@ -29,6 +29,8 @@ export class ResumeLensStack extends cdk.Stack {
     const reviewsTable = new dynamodb.Table(this, 'ReviewsTable', {
       partitionKey: { name: 'id', type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      // SEC07-BP04: saved reviews expire; the handler writes expiresAt = createdAt + RETENTION_DAYS.
+      timeToLiveAttribute: 'expiresAt',
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
@@ -42,6 +44,7 @@ export class ResumeLensStack extends cdk.Stack {
       environment: {
         TABLE_NAME: reviewsTable.tableName,
         MODEL_ID: modelId,
+        RETENTION_DAYS: '30',
       },
     });
 

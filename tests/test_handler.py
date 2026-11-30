@@ -117,6 +117,33 @@ class HandlerTests(unittest.TestCase):
         _, data = post({"resumeText": RESUME})
         self.assertEqual(data["targetRole"], "Software Engineer")
 
+    # ---------- data retention (SEC07-BP04) ----------
+    def test_resume_and_jd_are_never_stored(self):
+        _, data = post({"resumeText": RESUME, "targetRole": "SDE", "jobDescription": "Need Kubernetes"})
+        item = table.items[data["id"]]
+        self.assertNotIn("resumeText", item)
+        self.assertNotIn("jobDescription", item)
+        self.assertNotIn("Riya Sharma", json.dumps(item, default=str))
+        self.assertTrue(item["usedJobDescription"])
+        self.assertTrue(get(data["id"])[1]["usedJobDescription"])
+
+    def test_item_expires_after_retention_window(self):
+        before = int(handler.time.time())
+        _, data = post({"resumeText": RESUME})
+        item = table.items[data["id"]]
+        self.assertGreaterEqual(item["expiresAt"], before + handler.RETENTION_DAYS * 86400)
+        self.assertLessEqual(item["expiresAt"], int(handler.time.time()) + handler.RETENTION_DAYS * 86400)
+        self.assertEqual(handler.RETENTION_DAYS, 30)
+
+    def test_expired_review_is_gone_even_before_ttl_deletes_it(self):
+        _, data = post({"resumeText": RESUME})
+        table.items[data["id"]]["expiresAt"] = int(handler.time.time()) - 1
+        self.assertEqual(get(data["id"])[0], 404)
+
+    def test_legacy_item_without_expiry_still_readable(self):
+        table.items["abcdefabcdef"] = {"id": "abcdefabcdef", "review": json.dumps({"score": 1}), "history": "[]"}
+        self.assertEqual(get("abcdefabcdef")[0], 200)
+
     # ---------- re-score loop ----------
     def test_history_chain(self):
         _, a = post({"resumeText": RESUME, "targetRole": "SDE"})

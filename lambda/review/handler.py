@@ -26,6 +26,12 @@ MAX_ROLE_CHARS = 120
 MAX_HISTORY = 10
 ID_RE = re.compile(r"[0-9a-f]{12}")
 
+# Data retention (Well-Architected SEC07-BP04). The resume and job description are
+# used only for the Bedrock call and are never written to the database. The saved
+# review (score, feedback, share-link history) expires after RETENTION_DAYS through
+# DynamoDB TTL on the expiresAt attribute.
+RETENTION_DAYS = int(os.environ.get("RETENTION_DAYS", "30"))
+
 dynamodb = boto3.resource("dynamodb")
 table = dynamodb.Table(TABLE_NAME)
 bedrock = boto3.client("bedrock-runtime")
@@ -226,14 +232,15 @@ def create_review(event):
         return _response(502, {"error": "The review panel could not finish. Please try again."})
 
     review_id = uuid.uuid4().hex[:12]
+    now = int(time.time())
     table.put_item(
         Item={
             "id": review_id,
             "parentId": parent_id or None,
-            "createdAt": int(time.time()),
+            "createdAt": now,
+            "expiresAt": now + RETENTION_DAYS * 86400,
             "targetRole": target_role,
-            "resumeText": resume_text,
-            "jobDescription": job_description,
+            "usedJobDescription": bool(job_description),
             "score": review["score"],
             "review": json.dumps(review),
             "history": json.dumps(history),
@@ -252,14 +259,16 @@ def get_review(review_id):
     if not ID_RE.fullmatch(review_id or ""):
         return _response(400, {"error": "Invalid review id"})
     item = table.get_item(Key={"id": review_id}).get("Item")
-    if not item:
+    # TTL deletes expired items lazily (can take up to a few days), so treat them as gone now.
+    if not item or (int(item.get("expiresAt", 0) or 0) and int(item["expiresAt"]) <= int(time.time())):
         return _response(404, {"error": "Review not found"})
     return _response(
         200,
         {
             "id": item["id"],
             "targetRole": item.get("targetRole", ""),
-            "usedJobDescription": bool(item.get("jobDescription")),
+            "usedJobDescription": bool(item.get("usedJobDescription") or item.get("jobDescription")),
+            "expiresAt": int(item.get("expiresAt", 0) or 0),
             "createdAt": int(item.get("createdAt", 0)),
             "history": json.loads(item.get("history", "[]")),
             "review": json.loads(item["review"]),
